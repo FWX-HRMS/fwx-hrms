@@ -72,7 +72,7 @@ function updateHourlyTexts() {
   const set = (id, en, ar) => { const el = document.getElementById(id); if (el) el.textContent = hl(en, ar); };
   set("statHourlyYearLabel", "Hourly Leave Taken This Year", "ساعات المغادرة المأخوذة هذه السنة");
   set("statHourlyDaysLabel", "Annual Days Deducted for Hourly Leave", "أيام الإجازة السنوية المخصومة بسبب المغادرات");
-  set("statHourlyAvailLabel", "Hourly Leave Hours Still Available", "ساعات المغادرة المتاحة");
+  set("statHourlyAvailLabel", "Hourly Leave Hours Available This Month", "ساعات المغادرة المتاحة هذا الشهر");
   set("statHourlyAllowance",
     "Usual allowance: 4 hours per month and 48 hours per year.",
     "الحد المعتاد: 4 ساعات في الشهر و48 ساعة في السنة.");
@@ -93,7 +93,7 @@ async function loadHourlyStats() {
   const round2 = (n) => Math.round(n * 100) / 100;
 
   const [reqRes, balRes, pendDayRes] = await Promise.all([
-    db.from("leave_requests").select("hours_requested, status")
+    db.from("leave_requests").select("hours_requested, status, start_date")
       .eq("employee_id", ME.id).eq("leave_type", "hourly")
       .in("status", ["pending", "pending_admin", "approved"])
       .gte("start_date", from).lte("start_date", `${year}-12-31`),
@@ -105,10 +105,12 @@ async function loadHourlyStats() {
   ]);
   if (reqRes.error || !reqRes.data) return;
 
-  let approved = 0, pending = 0;
+  const monthStart = `${year}-${String(new Date().getMonth() + 1).padStart(2, "0")}-01`;
+  let approved = 0, pending = 0, monthTaken = 0;
   reqRes.data.forEach(r => {
     const h = Number(r.hours_requested) || 0;
     if (r.status === "approved") approved += h; else pending += h;
+    if (r.start_date >= monthStart) monthTaken += h;      // pending + approved this month
   });
   approved = round2(approved); pending = round2(pending);
   const used = round2(approved + pending);
@@ -117,7 +119,16 @@ async function loadHourlyStats() {
   const remaining = balRes.data ? Number(balRes.data.remaining) || 0 : 0;
   const pendingDays = (pendDayRes.data || []).reduce((s, r) => s + (Number(r.days_requested) || 0), 0);
   const poolHours = round2((remaining - pendingDays + daysDeducted) * 8);
-  const available = Math.max(0, round2(poolHours - used));
+  const balanceHours = Math.max(0, round2(poolHours - used));   // what the annual leave balance still covers
+
+  // The box shows the monthly allowance: 4 hours, going down as hours are
+  // taken this month (0 once 4 or more are taken) and starting again every
+  // month. It is only a guide - staff may take more hours than this as long
+  // as their annual leave covers them - but it shows 0 when the annual leave
+  // balance is used up, because then no hours can be taken at all.
+  const MONTHLY_ALLOWANCE = 4;
+  const monthLeft = Math.max(0, round2(MONTHLY_ALLOWANCE - monthTaken));
+  const available = Math.min(monthLeft, balanceHours);
 
   document.getElementById("statHourlyYear").textContent = `${used}h`;
   document.getElementById("statHourlyDays").textContent = String(daysDeducted);
