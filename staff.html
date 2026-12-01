@@ -306,5 +306,85 @@
 <script src="js/yearFirstDatePicker.js"></script>
 <script>initLangToggle();</script>
 <script src="js/staff.js?v=hourly1"></script>
+<!-- red-x-close: adds a red X (top right) to every popup box. Each X just
+     clicks that popup's own existing Close/Cancel/OK button, so no popup
+     behaviour changes. -->
+<style>
+.modal-x-close{position:absolute; top:6px; right:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border:1px solid #f1b9b9; border-radius:50%; background:#fff; color:#d32f2f; font:700 17px/1 Arial,sans-serif; cursor:pointer; padding:0; z-index:5}
+.modal-x-close:hover{background:#d32f2f; color:#fff; border-color:#d32f2f}
+.modal-x-close:focus-visible{outline:2px solid #d32f2f; outline-offset:2px}
+</style>
+<script>
+(function () {
+  // popup id -> id of the button that already closes it
+  var CLOSER = {
+    warningCreateOverlay:"warningCreateCancelBtn", warningViewOverlay:"closeWarningViewBtn",
+    contractCreateOverlay:"contractCreateCancelBtn", contractViewOverlay:"closeContractViewBtn",
+    editOverlay:"closeEditBtn", contractExpiryOverlay:"contractExpiryNotifyLaterBtn",
+    contractActionChoiceOverlay:"contractActionBackBtn", unfreezeNextActionOverlay:"unfreezeActionSkipBtn",
+    unfreezeContractOverlay:"unfreezeContractSkipBtn", unfreezeContractResultOverlay:"unfreezeContractResultCloseBtn",
+    editVacationOverlay:"closeEditVacationBtn", editLeaveOverlay:"closeEditLeaveBtn", detailsOverlay:"closeDetailsBtn",
+    dateRangeOverlay:"rangeCloseBtn", freezeOverlay:"freezeCancelBtn", addSupervisorOverlay:"closeAddSupervisorAdminBtn",
+    addCompanyAdminOverlay:"closeAddCompanyAdminBtn", editSupCompanyAdminOverlay:"closeEditSupCompanyAdminBtn",
+    empWizardOverlay:"empWizardCancelBtn", docViewOverlay:"closeDocViewBtn", teamWarningViewOverlay:"closeTeamWarningViewBtn",
+    docActivityOverlay:"closeDocActivityBtn", renewChoiceOverlay:"renewChoiceCancelBtn", renewSameTermsOverlay:"renewSameTermsCancelBtn",
+    renewResultOverlay:"renewResultCloseBtn", renewContractOverlay:"renewContractCancelBtn", newWarningOverlay:"closeNewWarningBtn",
+    limitExceededOverlay:"closeLimitExceededBtn", newContractOverlay:"closeNewContractBtn", hourlyLeaveOverlay:"closeHourlyLeaveBtn",
+    contractStatusPopupOverlay:"contractStatusPopupCloseBtn", notificationDetailOverlay:"closeNotificationDetailBtn",
+    notifDeleteConfirmOverlay:"notifDeleteCancelBtn", leaveWizardOverlay:"leaveWizardCancelBtn"
+  };
+  var NO_X = { reportGeneratingOverlay: 1 };   // progress screen, must not be dismissed
+
+  function findCloser(overlay) {
+    if (overlay.id === "actionOverlay") {      // message/confirm box with generated buttons: first one is always OK / Cancel
+      return document.querySelector("#actionButtons button");
+    }
+    var id = CLOSER[overlay.id];
+    if (id) return document.getElementById(id);
+    var btns = overlay.querySelectorAll("button"), i;      // popups added later: look for a Close/Cancel button
+    for (i = 0; i < btns.length; i++) if (/close|cancel/i.test(btns[i].id || "")) return btns[i];
+    return null;
+  }
+
+  function addX(box) {
+    if (!box || box.querySelector(":scope > .modal-x-close")) return;
+    var overlay = box.closest(".modal-overlay");
+    if (!overlay || NO_X[overlay.id]) return;
+    if (getComputedStyle(box).position === "static") box.style.position = "relative";
+    var pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
+    box.style.paddingTop = (pad + 16) + "px";     // room so the X never sits on top of the title
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "modal-x-close"; x.textContent = "✕";
+    var ar = document.documentElement.dir === "rtl";
+    x.setAttribute("aria-label", ar ? "إغلاق" : "Close");
+    x.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var c = findCloser(overlay);
+      if (c && getComputedStyle(c).display !== "none") c.click();
+      else if (!CLOSER[overlay.id] && overlay.id !== "actionOverlay") overlay.style.display = "none";
+    });
+    box.insertBefore(x, box.firstChild);
+    // some popups hide their own close button in special cases (e.g. a required contract action): hide the X too
+    function sync() {
+      var c = findCloser(overlay);
+      var hidden = (CLOSER[overlay.id] || overlay.id === "actionOverlay") && (!c || getComputedStyle(c).display === "none");
+      var v = hidden ? "none" : "flex";
+      if (x.style.display !== v) x.style.display = v;   // only when it changes, so the observer cannot loop
+    }
+    new MutationObserver(sync).observe(overlay, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
+    sync();
+  }
+
+  function scan(root) { (root || document).querySelectorAll(".modal-overlay .modal-box").forEach(addX); }
+  function start() {
+    scan();
+    new MutationObserver(function (muts) {      // popups created later by the page scripts
+      muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n.parentNode || n); }); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
 </body>
 </html>
