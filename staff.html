@@ -42,8 +42,9 @@
       <div class="stat-card"><div class="num" id="statPending">—</div><div class="label" data-i18n="statPendingApproval">Pending approval</div></div>
       <div class="stat-card"><div class="num" id="statSickTaken">—</div><div class="label" data-i18n="statSickTakenLabel">Sick Taken</div></div>
       <div class="stat-card"><div class="num" id="statSickRemaining">—</div><div class="label" data-i18n="statSickRemaining">Sick remaining</div></div>
-      <div class="stat-card"><div class="num" id="statHourlyMonth">—</div><div class="label" data-i18n="statHourlyMonth">Hourly Leave Taken This Month</div></div>
-      <div class="stat-card"><div class="num" id="statHourlyYear">—</div><div class="label" data-i18n="statHourlyYear">Hourly Leave Taken This Year</div></div>
+      <div class="stat-card"><div class="num" id="statHourlyYear">—</div><div class="label" id="statHourlyYearLabel">Hourly Leave Taken This Year</div></div>
+      <div class="stat-card"><div class="num" id="statHourlyDays">—</div><div class="label" id="statHourlyDaysLabel">Annual Days Deducted for Hourly Leave</div></div>
+      <div class="stat-card"><div class="num" id="statHourlyAvail">—</div><div class="label" id="statHourlyAvailLabel">Hourly Leave Hours Still Available</div></div>
       <div class="stat-card" id="statUnpaidCard" style="display:none"><div class="num" id="statUnpaidTaken">—</div><div class="label" data-i18n="statUnpaidTaken">Unpaid Leave Approved</div></div>
     </div>
 
@@ -161,7 +162,7 @@
       <h2 style="margin:0" data-i18n="applyHourlyLeaveBtn">Apply for Hourly Leave</h2>
       <button type="button" class="btn btn-blue btn-sm" id="closeHourlyLeaveBtn" data-i18n="close">Close</button>
     </div>
-    <p class="help-text" style="margin-bottom:14px" data-i18n="hourlyLeaveLimitsNote">Maximum 4 hours per request, 4 hours per month, 48 hours per year.</p>
+    <p class="help-text" style="margin-bottom:14px" id="hourlyLeaveLimitsNote">Every 8 hours of hourly leave in a year deduct 1 day from your annual leave. You can take hourly leave only up to your available annual leave.</p>
     <form id="hourlyLeaveForm">
       <label for="hourlyDate" data-i18n="dateLabel">Date</label>
       <input type="date" id="hourlyDate" required>
@@ -304,6 +305,6 @@
 <script src="js/i18n.js"></script>
 <script src="js/yearFirstDatePicker.js"></script>
 <script>initLangToggle();</script>
-<script src="js/staff.js?v=allclear1"></script>
+<script src="js/staff.js?v=hourly1"></script>
 </body>
 </html>
