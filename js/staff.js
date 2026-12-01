@@ -77,8 +77,8 @@ function updateHourlyTexts() {
     "Usual: 4h/month, 48h/year.",
     "المعتاد: 4 ساعات/شهر، 48 ساعة/سنة.");
   set("statHourlyDeductNote",
-    "Note: hourly leave is deducted from annual leave (8h = 1 day).",
-    "ملاحظة: تُخصم المغادرة من الإجازة السنوية (8 ساعات = يوم).");
+    "Note: Extra hourly leave is deducted from annual leave (8h = 1 day).",
+    "ملاحظة: تُخصم المغادرة الإضافية من الإجازة السنوية (8 ساعات = يوم).");
   set("hourlyLeaveLimitsNote",
     "Every 8 hours of hourly leave in a year deduct 1 day from your annual leave. You can take hourly leave only up to your available annual leave.",
     "كل 8 ساعات مغادرة في السنة تُخصم يوماً من إجازتك السنوية. يمكنك أخذ المغادرة بحدود رصيد إجازتك السنوية المتاح فقط.");
