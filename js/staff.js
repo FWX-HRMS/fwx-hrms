@@ -59,34 +59,63 @@ async function loadBalance() {
   document.getElementById("statSickRemaining").textContent = data.sick_remaining;
 }
 
-// Hourly leave isn't in leave_balances_calendar_year at all (tracked
-// entirely separately from the day-based balances), so this queries
-// leave_requests directly. Pending + approved both count, matching how
-// the 4h/4h/48h caps themselves are enforced server-side — a pending
-// request already "holds" hours against the cap, so it should show as
-// used here too, not just approved ones.
+// Hourly leave rule (from 1 Dec 2026): no fixed limit, but every full 8
+// approved hours in the calendar year deduct 1 day from the annual balance
+// (done by the leave_balances_calendar_year view), leftover hours carry
+// through the year and reset on 1 January. Hourly hours can only be taken
+// while the annual balance covers them. Pending + approved hours both
+// count toward what has been used, matching the server-side check.
+const HOURLY_RULE_START = "2026-12-01";
+const hl = (en, ar) => (document.documentElement.dir === "rtl" ? ar : en);
+
+function updateHourlyTexts() {
+  const set = (id, en, ar) => { const el = document.getElementById(id); if (el) el.textContent = hl(en, ar); };
+  set("statHourlyYearLabel", "Hourly Leave Taken This Year", "ساعات المغادرة المأخوذة هذه السنة");
+  set("statHourlyDaysLabel", "Annual Days Deducted for Hourly Leave", "أيام الإجازة السنوية المخصومة بسبب المغادرات");
+  set("statHourlyAvailLabel", "Hourly Leave Hours Still Available", "ساعات المغادرة المتاحة");
+  set("hourlyLeaveLimitsNote",
+    "Every 8 hours of hourly leave in a year deduct 1 day from your annual leave. You can take hourly leave only up to your available annual leave.",
+    "كل 8 ساعات مغادرة في السنة تُخصم يوماً من إجازتك السنوية. يمكنك أخذ المغادرة بحدود رصيد إجازتك السنوية المتاح فقط.");
+}
+document.getElementById("langToggleBtn")?.addEventListener("click", () => setTimeout(updateHourlyTexts, 80));
+
 async function loadHourlyStats() {
-  const now = new Date();
-  const yearStart = `${now.getFullYear()}-01-01`;
-  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  updateHourlyTexts();
+  const year = new Date().getFullYear();
+  const yearStart = `${year}-01-01`;
+  const from = HOURLY_RULE_START > yearStart ? HOURLY_RULE_START : yearStart;
+  const round2 = (n) => Math.round(n * 100) / 100;
 
-  const { data, error } = await db
-    .from("leave_requests")
-    .select("hours_requested, start_date")
-    .eq("employee_id", ME.id)
-    .eq("leave_type", "hourly")
-    .in("status", ["pending", "approved"])
-    .gte("start_date", yearStart);
+  const [reqRes, balRes, pendDayRes] = await Promise.all([
+    db.from("leave_requests").select("hours_requested, status")
+      .eq("employee_id", ME.id).eq("leave_type", "hourly")
+      .in("status", ["pending", "pending_admin", "approved"])
+      .gte("start_date", from).lte("start_date", `${year}-12-31`),
+    db.from("leave_balances_calendar_year").select("remaining").eq("employee_id", ME.id).maybeSingle(),
+    db.from("leave_requests").select("days_requested")
+      .eq("employee_id", ME.id).eq("leave_type", "annual")
+      .in("status", ["pending", "pending_admin"])
+      .gte("start_date", yearStart).lte("start_date", `${year}-12-31`),
+  ]);
+  if (reqRes.error || !reqRes.data) return;
 
-  if (error || !data) return;
+  let approved = 0, pending = 0;
+  reqRes.data.forEach(r => {
+    const h = Number(r.hours_requested) || 0;
+    if (r.status === "approved") approved += h; else pending += h;
+  });
+  approved = round2(approved); pending = round2(pending);
+  const used = round2(approved + pending);
+  const daysDeducted = Math.floor(approved / 8 + 1e-9);
 
-  const yearTotal = data.reduce((sum, r) => sum + (Number(r.hours_requested) || 0), 0);
-  const monthTotal = data
-    .filter(r => r.start_date >= monthStart)
-    .reduce((sum, r) => sum + (Number(r.hours_requested) || 0), 0);
+  const remaining = balRes.data ? Number(balRes.data.remaining) || 0 : 0;
+  const pendingDays = (pendDayRes.data || []).reduce((s, r) => s + (Number(r.days_requested) || 0), 0);
+  const poolHours = round2((remaining - pendingDays + daysDeducted) * 8);
+  const available = Math.max(0, round2(poolHours - used));
 
-  document.getElementById("statHourlyMonth").textContent = `${monthTotal}h`;
-  document.getElementById("statHourlyYear").textContent = `${yearTotal}h`;
+  document.getElementById("statHourlyYear").textContent = `${used}h`;
+  document.getElementById("statHourlyDays").textContent = String(daysDeducted);
+  document.getElementById("statHourlyAvail").textContent = `${available}h`;
 }
 
 // Only shown once the employee actually has at least one fully-approved
@@ -676,6 +705,7 @@ document.getElementById("closeLimitExceededBtn").addEventListener("click", () =>
     document.getElementById("hourlyLeaveForm").reset();
     document.getElementById("hourlyHoursPreview").textContent = "";
     document.getElementById("hourlyLeaveError").classList.remove("show");
+    updateHourlyTexts();
     document.getElementById("hourlyLeaveOverlay").style.display = "flex";
   });
 
