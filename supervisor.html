@@ -371,6 +371,7 @@
   border:1px solid #f1b9b9; border-radius:50%; background:#fff; color:#d32f2f; font:700 17px/1 Arial,sans-serif; cursor:pointer; padding:0; z-index:5}
 .modal-x-close:hover{background:#d32f2f; color:#fff; border-color:#d32f2f}
 .modal-x-close:focus-visible{outline:2px solid #d32f2f; outline-offset:2px}
+.modal-x-dup{display:none !important}
 </style>
 <script>
 (function () {
@@ -404,6 +405,16 @@
     return null;
   }
 
+  // a plain "Close" button duplicates the red X, so it is hidden (the X still presses it)
+  function isPlainClose(b) {
+    if (!b) return false;
+    if (b.getAttribute("data-i18n") === "close") return true;
+    return /^(close|\u0625\u063a\u0644\u0627\u0642)$/i.test((b.textContent || "").trim());
+  }
+  function pageHidden(b) {   // hidden by the page itself (not by us)
+    return !!b && !b.classList.contains("modal-x-dup") && getComputedStyle(b).display === "none";
+  }
+
   function addX(box) {
     if (!box || box.querySelector(":scope > .modal-x-close")) return;
     var overlay = box.closest(".modal-overlay");
@@ -418,14 +429,16 @@
     x.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();
       var c = findCloser(overlay);
-      if (c && getComputedStyle(c).display !== "none") c.click();
+      if (c && !pageHidden(c)) c.click();
       else if (!CLOSER[overlay.id] && overlay.id !== "actionOverlay") overlay.style.display = "none";
     });
     box.insertBefore(x, box.firstChild);
+    var first = findCloser(overlay);
+    if (overlay.id !== "actionOverlay" && isPlainClose(first)) first.classList.add("modal-x-dup");
     // some popups hide their own close button in special cases (e.g. a required contract action): hide the X too
     function sync() {
       var c = findCloser(overlay);
-      var hidden = (CLOSER[overlay.id] || overlay.id === "actionOverlay") && (!c || getComputedStyle(c).display === "none");
+      var hidden = (CLOSER[overlay.id] || overlay.id === "actionOverlay") && (!c || pageHidden(c));
       var v = hidden ? "none" : "flex";
       if (x.style.display !== v) x.style.display = v;   // only when it changes, so the observer cannot loop
     }
