@@ -336,7 +336,7 @@ function updateHourlyPreview() {
   const [th, tm] = to.split(":").map(Number);
   const hours = Math.round(((th * 60 + tm) - (fh * 60 + fm)) / 60 * 100) / 100;
   if (hours <= 0) { preview.textContent = t("endTimeBeforeStart") || "End time must be after start time."; return; }
-  if (hours > 4) { preview.textContent = `${hours}h — exceeds the 4-hour per-request limit.`; return; }
+  if (hours < 0.25) { preview.textContent = "The minimum hourly leave is 15 minutes."; return; }
   preview.textContent = `${hours} hour${hours === 1 ? "" : "s"} requested.`;
 }
 // Whatever picker UI the browser previously showed for <input type="time">
