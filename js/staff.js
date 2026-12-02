@@ -59,14 +59,13 @@ async function loadBalance() {
   document.getElementById("statSickRemaining").textContent = data.sick_remaining;
 }
 
-// Hourly leave rule (from 1 Dec 2026): no fixed limit, but every full 8
+// Hourly leave rule (from 1 Sep 2026): no fixed limit, but every full 8
 // approved hours in the calendar year deduct 1 day from the annual balance
 // (done by the leave_balances_calendar_year view), leftover hours carry
 // through the year and reset on 1 January. Hourly hours can only be taken
 // while the annual balance covers them. Pending + approved hours both
 // count toward what has been used, matching the server-side check.
-const HOURLY_RULE_START = "2026-12-01";
-const HOURLY_RULE_START_TS = "2026-12-01T00:00:00+03:00";   // only requests submitted from here on are deducted
+const HOURLY_RULE_START = "2026-09-01";
 const hl = (en, ar) => (document.documentElement.dir === "rtl" ? ar : en);
 
 function updateHourlyTexts() {
@@ -90,14 +89,13 @@ async function loadHourlyStats() {
   updateHourlyTexts();
   const year = new Date().getFullYear();
   const yearStart = `${year}-01-01`;
-  const from = yearStart;
+  const from = HOURLY_RULE_START > yearStart ? HOURLY_RULE_START : yearStart;
   const round2 = (n) => Math.round(n * 100) / 100;
 
   const [reqRes, balRes, pendDayRes] = await Promise.all([
     db.from("leave_requests").select("hours_requested, status, start_date")
       .eq("employee_id", ME.id).eq("leave_type", "hourly")
       .in("status", ["pending", "pending_admin", "approved"])
-      .gte("requested_at", HOURLY_RULE_START_TS)
       .gte("start_date", from).lte("start_date", `${year}-12-31`),
     db.from("leave_balances_calendar_year").select("remaining").eq("employee_id", ME.id).maybeSingle(),
     db.from("leave_requests").select("days_requested")
