@@ -990,6 +990,11 @@
     x.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();
       var c = findCloser(overlay);
+      if (overlay.id === "contractExpiryOverlay" && c && pageHidden(c)) {   // final-7-days popup: no "Notify later", so the X just closes it for now (it shows again next time)
+        overlay.style.display = "none";
+        try { CONTRACT_EXPIRY_QUEUE.shift(); showNextContractExpiryNotification(); } catch (err) {}
+        return;
+      }
       if (c && !pageHidden(c)) c.click();
       else if (!CLOSER[overlay.id] && overlay.id !== "actionOverlay") overlay.style.display = "none";
     });
@@ -999,7 +1004,7 @@
     // some popups hide their own close button in special cases (e.g. a required contract action): hide the X too
     function sync() {
       var c = findCloser(overlay);
-      var hidden = (CLOSER[overlay.id] || overlay.id === "actionOverlay") && (!c || pageHidden(c));
+      var hidden = overlay.id !== "contractExpiryOverlay" && (CLOSER[overlay.id] || overlay.id === "actionOverlay") && (!c || pageHidden(c));
       var v = hidden ? "none" : "flex";
       if (x.style.display !== v) x.style.display = v;   // only when it changes, so the observer cannot loop
     }
