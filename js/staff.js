@@ -80,8 +80,8 @@ function updateHourlyTexts() {
     "Extra hourly leave is deducted from annual leave (8h = 1 day).",
     "تُخصم المغادرة الإضافية من الإجازة السنوية (8 ساعات = يوم).");
   set("hourlyLeaveLimitsNote",
-    "Every 8 hours of hourly leave in a year deduct 1 day from your annual leave. You can take hourly leave only up to your available annual leave.",
-    "كل 8 ساعات مغادرة في السنة تُخصم يوماً من إجازتك السنوية. يمكنك أخذ المغادرة بحدود رصيد إجازتك السنوية المتاح فقط.");
+    "Every hour of hourly leave is deducted from your annual leave (8 hours = 1 day). You can take hourly leave only up to your available annual leave.",
+    "تُخصم كل ساعة مغادرة من إجازتك السنوية (8 ساعات = يوم واحد). يمكنك أخذ المغادرة بحدود رصيد إجازتك السنوية المتاح فقط.");
 }
 document.getElementById("langToggleBtn")?.addEventListener("click", () => setTimeout(updateHourlyTexts, 80));
 
@@ -114,12 +114,13 @@ async function loadHourlyStats() {
   });
   approved = round2(approved); pending = round2(pending);
   const used = round2(approved + pending);
-  const daysDeducted = Math.floor(approved / 8 + 1e-9);
+  const daysDeducted = round2(approved / 8);   // every approved hour = 1/8 day
 
   const remaining = balRes.data ? Number(balRes.data.remaining) || 0 : 0;
   const pendingDays = (pendDayRes.data || []).reduce((s, r) => s + (Number(r.days_requested) || 0), 0);
-  const poolHours = round2((remaining - pendingDays + daysDeducted) * 8);
-  const balanceHours = Math.max(0, round2(poolHours - used));   // what the annual leave balance still covers
+  // "remaining" already has the approved hours taken off it; hold back pending hours and pending day requests
+  const poolHours = round2((remaining - pendingDays) * 8);
+  const balanceHours = Math.max(0, round2(poolHours - pending));   // what the annual leave balance still covers
 
   // The box shows the monthly allowance: 4 hours, going down as hours are
   // taken this month (0 once 4 or more are taken) and starting again every
